@@ -1,0 +1,11 @@
+{
+  "name": "coolcat-tyre-jobcard",
+  "version": "1.0.0",
+  "description": "CoolCat tyre job card demo — truck/trailer selector + before/after tyre photo capture",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CoolCat — Tyre Job Card (Demo)</title>
+<style>
+  :root{
+    --orange:#f2a724; --orange-dk:#b85c00; --orange-bg:#fff3e0;
+    --ink:#2b2b2b; --ink2:#6b6b6b; --ink3:#9a9a9a;
+    --line:#e4e4e4; --line2:#ededed; --bg:#f4f4f4; --white:#fff;
+    --green:#1b5e20; --green-bg:#e8f5e9; --green-line:#a5d6a7;
+    --blue:#0d47a1; --blue-bg:#e3f2fd;
+    --red:#880e4f; --red-bg:#fce4ec; --red-line:#f48fb1;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#dcdcdc; color:var(--ink);
+    display:flex; justify-content:center; align-items:flex-start;
+    min-height:100vh; padding:20px 0;
+  }
+  /* Phone frame */
+  .device{
+    width:390px; max-width:100vw; background:var(--white);
+    border:1px solid #cfcfcf; border-radius:34px; overflow:hidden;
+    box-shadow:0 18px 50px rgba(0,0,0,.28);
+    display:flex; flex-direction:column; height:800px; position:relative;
+  }
+  @media (max-width:430px){ body{padding:0;} .device{border-radius:0;border:none;height:100vh;width:100vw;} }
+
+  /* Top bar */
+  .topbar{background:var(--orange); color:#fff; padding:14px 16px 12px; display:flex; align-items:center; gap:10px; flex-shrink:0;}
+  .topbar .back{font-size:20px; width:22px; cursor:pointer; opacity:.95;}
+  .topbar .ttl{flex:1; font-size:15px; font-weight:600;}
+  .topbar .sub{font-size:11px; opacity:.85; font-weight:400;}
+  .brand{font-weight:800; letter-spacing:.5px;}
+
+  /* Step indicator */
+  .steps{background:var(--orange); display:flex; padding:0 12px 12px; gap:6px;}
+  .step{flex:1; text-align:center; font-size:10px; color:#fff; opacity:.6;}
+  .step .dot{display:block; height:4px; border-radius:3px; background:rgba(255,255,255,.4); margin-bottom:5px;}
+  .step.active{opacity:1; font-weight:600;}
+  .step.active .dot{background:#fff;}
+  .step.done{opacity:.9;}
+  .step.done .dot{background:#fff;}
+
+  .body{flex:1; overflow-y:auto; background:var(--bg); padding:14px;}
+  .screen{display:none; animation:fade .25s ease;}
+  .screen.on{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .card{background:var(--white); border-radius:12px; padding:14px; margin-bottom:12px; border:1px solid var(--line);}
+  .card-head{font-size:11px; font-weight:700; color:var(--ink2); text-transform:uppercase; letter-spacing:.6px; margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+  .card-head .num{background:var(--orange-bg); color:var(--orange-dk); width:18px; height:18px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:10px;}
+
+  .lbl{font-size:11px; color:var(--ink2); margin-bottom:5px; font-weight:500;}
+  .inp{width:100%; background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:11px 12px; font-size:15px; color:var(--ink); font-family:inherit;}
+  .inp:focus{outline:none; border-color:var(--orange); background:#fff;}
+  textarea.inp{resize:none; min-height:64px;}
+  .row2{display:flex; gap:10px;}
+  .row2>div{flex:1;}
+  .mb{margin-bottom:12px;}
+
+  /* Vehicle type big toggles */
+  .vtypes{display:flex; gap:10px;}
+  .vtype{flex:1; border:2px solid var(--line); border-radius:14px; padding:16px 8px 12px; text-align:center; cursor:pointer; background:#fff; transition:.15s;}
+  .vtype .ic{font-size:30px; line-height:1; margin-bottom:8px;}
+  .vtype .nm{font-size:13px; font-weight:600; color:var(--ink2);}
+  .vtype.sel{border-color:var(--orange); background:var(--orange-bg);}
+  .vtype.sel .nm{color:var(--orange-dk);}
+
+  .btn{display:block; width:100%; border:none; border-radius:24px; padding:14px; font-size:15px; font-weight:600; text-align:center; cursor:pointer; font-family:inherit; margin-top:4px;}
+  .btn-main{background:var(--orange); color:#fff;}
+  .btn-main:disabled{background:#e9c98a; cursor:not-allowed;}
+  .btn-sec{background:#fff; color:var(--ink); border:1px solid var(--line);}
+  .btn-ghost{background:transparent; color:var(--ink2); font-weight:500;}
+
+  /* Tyre position grid */
+  .axle-group{margin-bottom:16px;}
+  .axle-title{font-size:11px; font-weight:700; color:var(--ink2); text-transform:uppercase; letter-spacing:.5px; margin:0 0 8px; display:flex; align-items:center; gap:8px;}
+  .axle-title .tag{font-size:9px; padding:2px 7px; border-radius:8px; font-weight:600;}
+  .tag-truck{background:var(--blue-bg); color:var(--blue);}
+  .tag-trailer{background:#f3e5f5; color:#6a1b9a;}
+
+  .axle{display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:10px;}
+  .chassis{flex:0 0 26px; height:6px; background:#cfcfcf; border-radius:3px;}
+  .tyre{
+    width:60px; border:2px solid var(--line); border-radius:10px; padding:8px 4px; text-align:center;
+    cursor:pointer; background:#fff; position:relative; transition:.15s;
+  }
+  .tyre .tic{font-size:20px; line-height:1;}
+  .tyre .pos{font-size:9px; color:var(--ink3); margin-top:3px; font-weight:600;}
+  .tyre.done{border-color:var(--green); background:var(--green-bg);}
+  .tyre.done .pos{color:var(--green);}
+  .tyre.done .check{position:absolute; top:-7px; right:-7px; background:var(--green); color:#fff; width:18px; height:18px; border-radius:50%; font-size:11px; display:flex; align-items:center; justify-content:center;}
+  .tyre-gap{flex:0 0 14px;}
+
+  .hint{font-size:11px; color:var(--ink3); text-align:center; margin:2px 0 14px;}
+  .pill-summary{background:var(--orange-bg); border:1px solid var(--orange); border-radius:10px; padding:9px 12px; margin-bottom:14px; font-size:12px; color:var(--orange-dk); display:flex; justify-content:space-between; align-items:center;}
+  .pill-summary b{font-size:13px;}
+
+  /* Photo capture */
+  .photo-pair{display:flex; gap:10px; margin-bottom:6px;}
+  .photo-slot{flex:1;}
+  .photo-cap{font-size:11px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:5px;}
+  .photo-cap.rem{color:var(--red);}
+  .photo-cap.fit{color:var(--green);}
+  .dropimg{
+    position:relative; width:100%; aspect-ratio:1/1; border-radius:12px; overflow:hidden;
+    border:2px dashed var(--line); background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    cursor:pointer; color:var(--ink3);
+  }
+  .dropimg.rem{border-color:var(--red-line); background:#fdf1f6;}
+  .dropimg.fit{border-color:var(--green-line); background:#f1faf2;}
+  .dropimg .cam{font-size:30px;}
+  .dropimg .txt{font-size:11px; text-align:center; padding:0 6px; font-weight:500;}
+  .dropimg img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+  .dropimg .retake{position:absolute; bottom:6px; right:6px; background:rgba(0,0,0,.6); color:#fff; font-size:10px; padding:3px 8px; border-radius:20px;}
+  .dropimg input{display:none;}
+
+  /* Logged tyres list */
+  .log-item{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line2);}
+  .log-item:last-child{border-bottom:none;}
+  .log-thumb{width:44px; height:44px; border-radius:8px; object-fit:cover; flex-shrink:0; background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:18px; color:var(--ink3);}
+  .log-main{flex:1; min-width:0;}
+  .log-t{font-size:13px; font-weight:600;}
+  .log-s{font-size:11px; color:var(--ink2); margin-top:1px;}
+  .log-badge{font-size:9px; padding:2px 7px; border-radius:8px; background:var(--green-bg); color:var(--green); font-weight:600;}
+
+  .divider{height:1px; background:var(--line2); margin:12px 0;}
+  .sum-row{display:flex; justify-content:space-between; padding:7px 0; font-size:13px; border-bottom:1px solid var(--line2);}
+  .sum-row:last-child{border-bottom:none;}
+  .sum-row .k{color:var(--ink2);}
+  .sum-row .v{font-weight:600;}
+
+  .notice{background:var(--green-bg); border:1px solid var(--green-line); border-radius:10px; padding:10px 12px; font-size:12px; color:var(--green); display:flex; gap:8px; margin-bottom:12px;}
+
+  .toast{position:absolute; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:#333; color:#fff; padding:10px 18px; border-radius:24px; font-size:13px; opacity:0; transition:.3s; pointer-events:none; z-index:50; white-space:nowrap;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* Success screen */
+  .success{text-align:center; padding:40px 20px;}
+  .success .big{width:84px; height:84px; border-radius:50%; background:var(--green-bg); color:var(--green); font-size:44px; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;}
+  .success h2{font-size:20px; margin:0 0 6px;}
+  .success p{color:var(--ink2); font-size:13px; margin:0 0 4px;}
+  .jobref{background:var(--orange-bg); color:var(--orange-dk); font-weight:700; display:inline-block; padding:6px 16px; border-radius:20px; margin-top:12px; font-size:15px;}
+
+  .footer-note{text-align:center; font-size:10px; color:var(--ink3); padding:8px;}
+</style>
+</head>
+<body>
+<div class="device">
+  <div class="topbar">
+    <span class="back" id="backBtn" style="visibility:hidden">‹</span>
+    <div class="ttl">
+      <span class="brand">CoolCat</span> · Tyre Job Card
+      <div class="sub" id="subTitle">New job card</div>
+    </div>
+    <span style="font-size:18px">☰</span>
+  </div>
+
+  <div class="steps" id="stepBar">
+    <div class="step active" data-s="0"><span class="dot"></span>Vehicle</div>
+    <div class="step" data-s="1"><span class="dot"></span>Tyres</div>
+    <div class="step" data-s="2"><span class="dot"></span>Review</div>
+  </div>
+
+  <div class="body">
+
+    <!-- ============ SCREEN 0: VEHICLE ============ -->
+    <div class="screen on" id="s0">
+      <div class="card">
+        <div class="card-head"><span class="num">1</span> What are you working on?</div>
+        <div class="vtypes" id="vtypes">
+          <div class="vtype" data-v="truck">
+            <div class="ic">🚚</div><div class="nm">Truck</div>
+          </div>
+          <div class="vtype" data-v="trailer">
+            <div class="ic">🚛</div><div class="nm">Trailer</div>
+          </div>
+          <div class="vtype" data-v="both">
+            <div class="ic">🚚🚛</div><div class="nm">Both</div>
+          </div>
+        </div>
+        <div class="hint">This decides which tyre positions you'll see next.</div>
+      </div>
+
+      <div class="card" id="regTruckCard" style="display:none">
+        <div class="card-head">Truck registration</div>
+        <div class="lbl">Reg / fleet no.</div>
+        <input class="inp" id="regTruck" placeholder="e.g. 191-D-1234 / LM18" autocomplete="off">
+      </div>
+
+      <div class="card" id="regTrailerCard" style="display:none">
+        <div class="card-head">Trailer registration</div>
+        <div class="lbl">Trailer no.</div>
+        <input class="inp" id="regTrailer" placeholder="e.g. TR-4471" autocomplete="off">
+      </div>
+
+      <div class="card" id="fitterCard" style="display:none">
+        <div class="card-head"><span class="num">2</span> Fitter & date</div>
+        <div class="row2 mb">
+          <div>
+            <div class="lbl">Fitter</div>
+            <input class="inp" id="fitter" value="Michael D." autocomplete="off">
+          </div>
+          <div>
+            <div class="lbl">Date</div>
+            <input class="inp" id="jobDate" value="16/07/2026" autocomplete="off">
+          </div>
+        </div>
+        <div class="lbl">Odometer / mileage</div>
+        <input class="inp" id="odo" placeholder="Enter mileage (km)…" inputmode="numeric" autocomplete="off">
+      </div>
+
+      <button class="btn btn-main" id="toTyres" disabled>Continue to tyres →</button>
+    </div>
+
+    <!-- ============ SCREEN 1: TYRE POSITIONS ============ -->
+    <div class="screen" id="s1">
+      <div class="pill-summary" id="vehPill">
+        <span>Vehicle</span><b id="vehPillVal">—</b>
+      </div>
+      <div class="hint">Tap a tyre position to log a replacement and take photos.</div>
+      <div id="tyreLayout"></div>
+
+      <button class="btn btn-main" id="toReview">Review job card →</button>
+      <button class="btn btn-ghost" id="backToVeh">‹ Change vehicle</button>
+    </div>
+
+    <!-- ============ SCREEN 2: TYRE DETAIL / PHOTOS ============ -->
+    <div class="screen" id="s2">
+      <div class="card">
+        <div class="card-head"><span id="tyreDetailPos">Tyre</span></div>
+
+        <div class="photo-pair">
+          <div class="photo-slot">
+            <div class="photo-cap rem">🔻 Tyre removed</div>
+            <label class="dropimg rem" id="dropRemove">
+              <span class="cam">📷</span>
+              <span class="txt">Photo of OLD tyre</span>
+              <input type="file" accept="image/*" capture="environment" id="fileRemove">
+            </label>
+          </div>
+          <div class="photo-slot">
+            <div class="photo-cap fit">🔺 Tyre fitted</div>
+            <label class="dropimg fit" id="dropFit">
+              <span class="cam">📷</span>
+              <span class="txt">Photo of NEW tyre</span>
+              <input type="file" accept="image/*" capture="environment" id="fileFit">
+            </label>
+          </div>
+        </div>
+        <div class="hint">Tap a box to open the camera. On a phone this launches the rear camera.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">Tyre details</div>
+        <div class="row2 mb">
+          <div>
+            <div class="lbl">Reason</div>
+            <select class="inp" id="tyreReason">
+              <option>Worn / low tread</option>
+              <option>Puncture</option>
+              <option>Blowout</option>
+              <option>Sidewall damage</option>
+              <option>Uneven wear</option>
+              <option>Scheduled swap</option>
+            </select>
+          </div>
+          <div>
+            <div class="lbl">New tyre size</div>
+            <input class="inp" id="tyreSize" placeholder="e.g. 315/80 R22.5" autocomplete="off">
+          </div>
+        </div>
+        <div class="row2 mb">
+          <div>
+            <div class="lbl">Old tread (mm)</div>
+            <input class="inp" id="treadOld" placeholder="e.g. 2" inputmode="decimal" autocomplete="off">
+          </div>
+          <div>
+            <div class="lbl">Brand / DOT</div>
+            <input class="inp" id="tyreBrand" placeholder="e.g. Michelin" autocomplete="off">
+          </div>
+        </div>
+        <div class="lbl">Notes</div>
+        <textarea class="inp" id="tyreNotes" placeholder="Optional notes…"></textarea>
+      </div>
+
+      <button class="btn btn-main" id="saveTyre">Save this tyre</button>
+      <button class="btn btn-ghost" id="cancelTyre">‹ Back to layout</button>
+    </div>
+
+    <!-- ============ SCREEN 3: REVIEW ============ -->
+    <div class="screen" id="s3">
+      <div class="card">
+        <div class="card-head">Job summary</div>
+        <div class="sum-row"><span class="k">Job no.</span><span class="v" id="rJob">LM19</span></div>
+        <div class="sum-row"><span class="k">Vehicle</span><span class="v" id="rVeh">—</span></div>
+        <div class="sum-row"><span class="k">Truck reg</span><span class="v" id="rTruck">—</span></div>
+        <div class="sum-row"><span class="k">Trailer reg</span><span class="v" id="rTrailer">—</span></div>
+        <div class="sum-row"><span class="k">Fitter</span><span class="v" id="rFitter">—</span></div>
+        <div class="sum-row"><span class="k">Date</span><span class="v" id="rDate">—</span></div>
+        <div class="sum-row"><span class="k">Tyres replaced</span><span class="v" id="rCount">0</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">Tyres replaced</div>
+        <div id="reviewList"></div>
+        <div id="reviewEmpty" class="hint" style="margin:6px 0 0">No tyres logged yet.</div>
+      </div>
+
+      <div class="notice">🔔 Your manager and the tyre stock system will be notified when you submit.</div>
+      <button class="btn btn-main" id="submitJob">Submit job card</button>
+      <button class="btn btn-ghost" id="backToTyres2">‹ Back to tyres</button>
+    </div>
+
+    <!-- ============ SCREEN 4: SUCCESS ============ -->
+    <div class="screen" id="s4">
+      <div class="success">
+        <div class="big">✓</div>
+        <h2>Job card submitted</h2>
+        <p>Sent to CoolCat workshop manager.</p>
+        <p id="successSummary">—</p>
+        <div class="jobref" id="successRef">LM19</div>
+        <button class="btn btn-main" id="newJob" style="margin-top:26px">Start new job card</button>
+      </div>
+    </div>
+
+    <div class="footer-note">Demo prototype — no data is saved or sent.</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+  // ---------- State ----------
+  var state = {
+    vehicle:null, regTruck:'', regTrailer:'', fitter:'', date:'', odo:'',
+    tyres:{}, // key -> {pos,label,group,reason,size,treadOld,brand,notes,imgRemove,imgFit}
+    current:null
+  };
+
+  // Axle layouts per vehicle type
+  var LAYOUTS = {
+    truck: [
+      {group:'Front steer axle', tag:'truck', positions:[['FL','Front L'],['FR','Front R']]},
+      {group:'Drive axle 1', tag:'truck', positions:[['D1L','Drv1 LO'],['D1LI','Drv1 LI'],['D1RI','Drv1 RI'],['D1R','Drv1 RO']]},
+      {group:'Drive axle 2', tag:'truck', positions:[['D2L','Drv2 LO'],['D2LI','Drv2 LI'],['D2RI','Drv2 RI'],['D2R','Drv2 RO']]}
+    ],
+    trailer: [
+      {group:'Trailer axle 1', tag:'trailer', positions:[['T1L','Ax1 L'],['T1R','Ax1 R']]},
+      {group:'Trailer axle 2', tag:'trailer', positions:[['T2L','Ax2 L'],['T2R','Ax2 R']]},
+      {group:'Trailer axle 3', tag:'trailer', positions:[['T3L','Ax3 L'],['T3R','Ax3 R']]}
+    ]
+  };
+  function layoutFor(v){
+    if(v==='truck') return LAYOUTS.truck;
+    if(v==='trailer') return LAYOUTS.trailer;
+    return LAYOUTS.truck.concat(LAYOUTS.trailer); // both
+  }
+  var VEH_LABEL={truck:'Truck',trailer:'Trailer',both:'Truck + Trailer'};
+
+  // ---------- Helpers ----------
+  function $(id){return document.getElementById(id);}
+  function show(screenId, step, sub){
+    ['s0','s1','s2','s3','s4'].forEach(function(s){ $(s).classList.remove('on'); });
+    $(screenId).classList.add('on');
+    $('body') ; document.querySelector('.body').scrollTop=0;
+    if(step!==null && step!==undefined) setStep(step);
+    $('subTitle').textContent = sub || 'New job card';
+    $('backBtn').style.visibility = (screenId==='s0'||screenId==='s4') ? 'hidden':'visible';
+  }
+  function setStep(n){
+    document.querySelectorAll('.step').forEach(function(el){
+      var s=+el.getAttribute('data-s');
+      el.classList.toggle('active', s===n);
+      el.classList.toggle('done', s<n);
+    });
+  }
+  var toastT;
+  function toast(msg){
+    var t=$('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastT); toastT=setTimeout(function(){t.classList.remove('show');},1800);
+  }
+
+  // ---------- Screen 0: vehicle ----------
+  document.querySelectorAll('.vtype').forEach(function(el){
+    el.addEventListener('click', function(){
+      document.querySelectorAll('.vtype').forEach(function(x){x.classList.remove('sel');});
+      el.classList.add('sel');
+      state.vehicle = el.getAttribute('data-v');
+      $('regTruckCard').style.display   = (state.vehicle!=='trailer') ? 'block':'none';
+      $('regTrailerCard').style.display = (state.vehicle!=='truck')   ? 'block':'none';
+      $('fitterCard').style.display='block';
+      $('toTyres').disabled=false;
+    });
+  });
+
+  $('toTyres').addEventListener('click', function(){
+    state.regTruck=$('regTruck').value.trim();
+    state.regTrailer=$('regTrailer').value.trim();
+    state.fitter=$('fitter').value.trim();
+    state.date=$('jobDate').value.trim();
+    state.odo=$('odo').value.trim();
+    buildLayout();
+    $('vehPillVal').textContent = VEH_LABEL[state.vehicle];
+    show('s1',1,'Tyre positions');
+  });
+
+  // ---------- Screen 1: tyre layout ----------
+  function buildLayout(){
+    var wrap=$('tyreLayout'); wrap.innerHTML='';
+    layoutFor(state.vehicle).forEach(function(ax){
+      var g=document.createElement('div'); g.className='axle-group';
+      var tagCls = ax.tag==='truck' ? 'tag-truck':'tag-trailer';
+      var tagTxt = ax.tag==='truck' ? 'TRUCK':'TRAILER';
+      g.innerHTML='<div class="axle-title">'+ax.group+' <span class="tag '+tagCls+'">'+tagTxt+'</span></div>';
+      var axle=document.createElement('div'); axle.className='axle';
+
+      var mid = Math.ceil(ax.positions.length/2);
+      ax.positions.forEach(function(p,i){
+        if(i===mid){ var gap=document.createElement('div'); gap.className='chassis'; axle.appendChild(gap);}
+        var key=p[0];
+        var t=document.createElement('div'); t.className='tyre'; t.setAttribute('data-key',key);
+        var done = !!state.tyres[key];
+        if(done) t.classList.add('done');
+        t.innerHTML='<div class="tic">'+(done?'🛞':'⭕')+'</div><div class="pos">'+p[1]+'</div>'+(done?'<div class="check">✓</div>':'');
+        t.addEventListener('click', function(){ openTyre(key, p[1], ax.group); });
+        axle.appendChild(t);
+      });
+      g.appendChild(axle);
+      wrap.appendChild(g);
+    });
+  }
+
+  $('backToVeh').addEventListener('click', function(){ show('s0',0); });
+  $('toReview').addEventListener('click', function(){
+    if(Object.keys(state.tyres).length===0){ toast('Log at least one tyre, or go back.'); }
+    buildReview(); show('s3',2,'Review & submit');
+  });
+
+  // ---------- Screen 2: tyre detail ----------
+  var imgRemoveData=null, imgFitData=null;
+
+  function openTyre(key,label,group){
+    state.current={key:key,label:label,group:group};
+    var ex=state.tyres[key];
+    $('tyreDetailPos').textContent = group+' — '+label;
+    // reset / prefill
+    imgRemoveData = ex? ex.imgRemove : null;
+    imgFitData    = ex? ex.imgFit    : null;
+    renderDrop($('dropRemove'),'rem',imgRemoveData,'Photo of OLD tyre');
+    renderDrop($('dropFit'),'fit',imgFitData,'Photo of NEW tyre');
+    $('tyreReason').value = ex? ex.reason : 'Worn / low tread';
+    $('tyreSize').value   = ex? ex.size   : '';
+    $('treadOld').value   = ex? ex.treadOld:'';
+    $('tyreBrand').value  = ex? ex.brand  : '';
+    $('tyreNotes').value  = ex? ex.notes  : '';
+    show('s2',1,'Tyre — '+label);
+  }
+
+  function renderDrop(el,kind,data,placeholder){
+    // keep the hidden input
+    var input = el.querySelector('input');
+    if(data){
+      el.innerHTML='<img src="'+data+'"><span class="retake">Retake</span>';
+    }else{
+      el.innerHTML='<span class="cam">📷</span><span class="txt">'+placeholder+'</span>';
+    }
+    el.appendChild(input);
+  }
+
+  function handleFile(input, kind){
+    var f=input.files && input.files[0];
+    if(!f) return;
+    var r=new FileReader();
+    r.onload=function(e){
+      if(kind==='rem'){ imgRemoveData=e.target.result; renderDrop($('dropRemove'),'rem',imgRemoveData,'Photo of OLD tyre'); }
+      else{ imgFitData=e.target.result; renderDrop($('dropFit'),'fit',imgFitData,'Photo of NEW tyre'); }
+    };
+    r.readAsDataURL(f);
+  }
+  $('fileRemove').addEventListener('change', function(){ handleFile(this,'rem'); });
+  $('fileFit').addEventListener('change', function(){ handleFile(this,'fit'); });
+
+  $('saveTyre').addEventListener('click', function(){
+    var c=state.current;
+    state.tyres[c.key]={
+      pos:c.key, label:c.label, group:c.group,
+      reason:$('tyreReason').value, size:$('tyreSize').value.trim(),
+      treadOld:$('treadOld').value.trim(), brand:$('tyreBrand').value.trim(),
+      notes:$('tyreNotes').value.trim(),
+      imgRemove:imgRemoveData, imgFit:imgFitData
+    };
+    buildLayout();
+    toast('Tyre '+c.label+' saved');
+    show('s1',1,'Tyre positions');
+  });
+  $('cancelTyre').addEventListener('click', function(){ show('s1',1,'Tyre positions'); });
+
+  // ---------- Screen 3: review ----------
+  function buildReview(){
+    $('rVeh').textContent = VEH_LABEL[state.vehicle];
+    $('rTruck').textContent = state.regTruck || '—';
+    $('rTrailer').textContent = state.regTrailer || '—';
+    $('rFitter').textContent = state.fitter || '—';
+    $('rDate').textContent = state.date || '—';
+    var keys=Object.keys(state.tyres);
+    $('rCount').textContent = keys.length;
+
+    // hide reg rows not relevant
+    $('rTruck').parentNode.style.display = (state.vehicle==='trailer')?'none':'flex';
+    $('rTrailer').parentNode.style.display = (state.vehicle==='truck')?'none':'flex';
+
+    var list=$('reviewList'); list.innerHTML='';
+    $('reviewEmpty').style.display = keys.length? 'none':'block';
+    keys.forEach(function(k){
+      var t=state.tyres[k];
+      var item=document.createElement('div'); item.className='log-item';
+      var thumb = t.imgRemove
+        ? '<img class="log-thumb" src="'+t.imgRemove+'">'
+        : '<div class="log-thumb">🛞</div>';
+      var photoBadge = (t.imgRemove?1:0)+(t.imgFit?1:0);
+      item.innerHTML =
+        thumb +
+        '<div class="log-main">'+
+          '<div class="log-t">'+t.group+' — '+t.label+'</div>'+
+          '<div class="log-s">'+t.reason+(t.size? ' · '+t.size:'')+'</div>'+
+        '</div>'+
+        '<span class="log-badge">'+photoBadge+'/2 📷</span>';
+      item.addEventListener('click', function(){ openTyre(t.pos, t.label, t.group); });
+      list.appendChild(item);
+    });
+  }
+  $('backToTyres2').addEventListener('click', function(){ show('s1',1,'Tyre positions'); });
+
+  $('submitJob').addEventListener('click', function(){
+    var n=Object.keys(state.tyres).length;
+    $('successSummary').textContent = n+' tyre'+(n===1?'':'s')+' on '+VEH_LABEL[state.vehicle]+' — '+(state.fitter||'fitter');
+    show('s4',2,'Submitted');
+    toast('Job card sent to manager');
+  });
+
+  // ---------- Success / reset ----------
+  $('newJob').addEventListener('click', function(){
+    state={vehicle:null,regTruck:'',regTrailer:'',fitter:'',date:'16/07/2026',odo:'',tyres:{},current:null};
+    document.querySelectorAll('.vtype').forEach(function(x){x.classList.remove('sel');});
+    $('regTruckCard').style.display='none'; $('regTrailerCard').style.display='none'; $('fitterCard').style.display='none';
+    $('regTruck').value=''; $('regTrailer').value=''; $('odo').value=''; $('fitter').value='Michael D.'; $('jobDate').value='16/07/2026';
+    $('toTyres').disabled=true;
+    show('s0',0,'New job card');
+  });
+
+  // ---------- Back button ----------
+  $('backBtn').addEventListener('click', function(){
+    var cur = document.querySelector('.screen.on').id;
+    if(cur==='s1') show('s0',0);
+    else if(cur==='s2') show('s1',1,'Tyre positions');
+    else if(cur==='s3') show('s1',1,'Tyre positions');
+  });
+
+  show('s0',0,'New job card');
+})();
+</script>
+</body>
+</html>
